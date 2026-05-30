@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>联想产品销售助手</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>💻 联想产品销售助手 <span class="config-badge" id="config-badge">内部工具</span></h1>
+  <div class="subtitle">产品知识库 + AI问答 + 智能推荐</div>
+</div>
+
+<!-- Tab Navigation -->
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="knowledge" onclick="switchTab('knowledge')">
+    <span class="icon">📚</span> 知识库
+  </button>
+  <button class="tab-btn" data-tab="chat" onclick="switchTab('chat')">
+    <span class="icon">💬</span> AI 问答
+  </button>
+  <button class="tab-btn" data-tab="recommend" onclick="switchTab('recommend')">
+    <span class="icon">🎯</span> 选购推荐
+  </button>
+<button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+    <span class="icon">⚙️</span> API 设置
+  </button>
+</nav>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- ============ KNOWLEDGE BASE TAB ============ -->
+  <div id="tab-knowledge" class="tab-pane active">
+
+    <!-- Stats -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-card"><div class="num">-</div><div class="label">文档数</div></div>
+      <div class="stat-card"><div class="num">-</div><div class="label">内容片段</div></div>
+    </div>
+
+    <!-- Search -->
+    <div class="card" style="padding:14px 20px;">
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span style="font-size:18px;">🔍</span>
+        <input type="text" id="kb-search-input" placeholder="搜索知识库..." style="flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;background:#fafbfc;" onfocus="this.style.borderColor='var(--lenovo-red)'" onblur="this.style.borderColor='var(--border)'">
+        <button class="btn btn-secondary btn-sm" onclick="loadKnowledgeList();document.getElementById('kb-search-input').value='';">✕ 清除</button>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <button class="quick-btn" onclick="document.getElementById('scrape-section').scrollIntoView({behavior:'smooth'})">
+        <div class="qi">🌐</div>抓取网页
+      </button>
+      <button class="quick-btn" onclick="document.getElementById('upload-section').scrollIntoView({behavior:'smooth'})">
+        <div class="qi">📎</div>上传文件
+      </button>
+      <button class="quick-btn" onclick="document.getElementById('text-section').scrollIntoView({behavior:'smooth'})">
+        <div class="qi">✏️</div>手动录入
+      </button>
+      <button class="quick-btn" onclick="loadKnowledgeList()">
+        <div class="qi">🔄</div>刷新列表
+      </button>
+    </div>
+
+    <!-- Scrape URL -->
+    <div class="card" id="scrape-section">
+      <h3>🌐 抓取产品网页</h3>
+      <div class="form-group">
+        <label>产品链接（联想官网 / 京东旗舰店）</label>
+        <input type="url" id="scrape-url" placeholder="https://shop.lenovo.com.cn/... 或 https://item.jd.com/...">
+      </div>
+      <button class="btn btn-primary" id="scrape-btn" onclick="handleScrape()">
+        🔍 开始抓取
+      </button>
+    </div>
+
+    <!-- File Upload -->
+    <div class="card" id="upload-section">
+      <h3>📎 上传培训文件</h3>
+      <p style="font-size:13px;color:var(--text-light);margin-bottom:12px;">
+        支持 PDF、Word、Excel、PPT、TXT、ZIP（批量）格式
+      </p>
+      <div class="upload-zone" id="upload-zone">
+        <div class="icon">📤</div>
+        <p>点击选择文件 或 拖拽文件到此处</p>
+        <p style="font-size:11px;color:var(--text-light);margin-top:4px;">支持 ZIP 批量上传，自动解压处理</p>
+        <input type="file" id="file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.zip" hidden>
+      </div>
+      <div id="file-name" style="margin-top:8px;font-size:13px;color:var(--text-light);"></div>
+      <button class="btn btn-primary" id="upload-btn" style="margin-top:10px;" onclick="handleFileUpload(document.getElementById('file-input').files[0])">
+        ⬆️ 上传并解析
+      </button>
+    </div>
+
+    <!-- Manual Text -->
+    <div class="card" id="text-section">
+      <h3>✏️ 手动录入</h3>
+      <div class="form-group">
+        <label>标题</label>
+        <input type="text" id="text-title" placeholder="如：ThinkPad X1 Carbon 2024 培训笔记">
+      </div>
+      <div class="form-group">
+        <label>内容</label>
+        <textarea id="text-content" rows="5" placeholder="粘贴产品介绍、配置对比、常见问题解答等内容..."></textarea>
+      </div>
+      <button class="btn btn-primary" id="add-text-btn" onclick="handleAddText()">
+        ➕ 添加到知识库
+      </button>
+    </div>
+
+    <!-- Knowledge List -->
+    <div class="card">
+      <h3>📋 知识库列表</h3>
+      <div id="knowledge-list">
+        <div class="empty-state">
+          <div class="icon">📚</div>
+          <p>知识库还是空的</p>
+          <p style="font-size:12px;margin-top:4px;">抓取网页、上传文件或粘贴文字开始吧</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ AI CHAT TAB ============ -->
+  <div id="tab-chat" class="tab-pane">
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div style="padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;color:var(--text-light);">基于知识库的智能问答</span>
+        <button class="btn btn-secondary btn-sm" onclick="clearChatHistory()">🗑️ 清空对话</button>
+      </div>
+      <div class="chat-container">
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-welcome">
+            <div class="icon">💬</div>
+            <h2>联想产品销售助手</h2>
+            <p>我是你的产品顾问，基于知识库为你解答问题</p>
+            <p style="margin-top:12px;">试试问我：<br>
+              "小新Pro 16和ThinkBook 16+有什么区别？"<br>
+              "学生买什么笔记本适合编程？"<br>
+              "ThinkPad X1 Carbon续航怎么样？"
+            </p>
+          </div>
+        </div>
+        <div style="padding:12px 16px;">
+          <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="输入你的问题..." autocomplete="off">
+            <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RECOMMENDATION TAB ============ -->
+  <div id="tab-recommend" class="tab-pane">
+
+    <div class="card">
+      <h3>👤 客户画像</h3>
+      <p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">
+        选择客户的偏好标签，AI 将推荐最合适的产品
+      </p>
+
+      <!-- Identity -->
+      <div class="form-group">
+        <label>身份</label>
+        <div class="profile-section" id="profile-identity">
+          <div class="profile-tag selected" data-value="学生" onclick="selectProfileTag('identity','学生')">🎓 学生</div>
+          <div class="profile-tag" data-value="职场" onclick="selectProfileTag('identity','职场')">💼 职场人</div>
+          <div class="profile-tag" data-value="设计师" onclick="selectProfileTag('identity','设计师')">🎨 设计师</div>
+          <div class="profile-tag" data-value="程序员" onclick="selectProfileTag('identity','程序员')">💻 程序员</div>
+          <div class="profile-tag" data-value="游戏玩家" onclick="selectProfileTag('identity','游戏玩家')">🎮 游戏玩家</div>
+          <div class="profile-tag" data-value="普通用户" onclick="selectProfileTag('identity','普通用户')">👤 普通用户</div>
+        </div>
+      </div>
+
+      <!-- Gender -->
+      <div class="form-group">
+        <label>性别</label>
+        <div class="profile-section" id="profile-gender">
+          <div class="profile-tag" data-value="男" onclick="selectProfileTag('gender','男')">👨 男</div>
+          <div class="profile-tag" data-value="女" onclick="selectProfileTag('gender','女')">👩 女</div>
+          <div class="profile-tag selected" data-value="不限" onclick="selectProfileTag('gender','不限')">— 不限</div>
+        </div>
+      </div>
+
+      <!-- Major/Profession -->
+      <div class="form-group">
+        <label>专业 / 职业</label>
+        <div class="profile-section" id="profile-major">
+          <div class="profile-tag selected" data-value="计算机科学" onclick="selectProfileTag('major','计算机科学')">💻 计算机科学</div>
+          <div class="profile-tag" data-value="软件工程" onclick="selectProfileTag('major','软件工程')">⚙️ 软件工程</div>
+          <div class="profile-tag" data-value="信息安全" onclick="selectProfileTag('major','信息安全')">🔒 信息安全</div>
+          <div class="profile-tag" data-value="数据科学" onclick="selectProfileTag('major','数据科学')">📊 数据科学</div>
+          <div class="profile-tag" data-value="人工智能" onclick="selectProfileTag('major','人工智能')">🤖 人工智能</div>
+          <div class="profile-tag" data-value="电子信息" onclick="selectProfileTag('major','电子信息')">📡 电子信息</div>
+          <div class="profile-tag" data-value="机械工程" onclick="selectProfileTag('major','机械工程')">🔧 机械工程</div>
+          <div class="profile-tag" data-value="土木建筑" onclick="selectProfileTag('major','土木建筑')">🏗️ 土木建筑</div>
+          <div class="profile-tag" data-value="金融经济" onclick="selectProfileTag('major','金融经济')">💰 金融经济</div>
+          <div class="profile-tag" data-value="工商管理" onclick="selectProfileTag('major','工商管理')">📋 工商管理</div>
+          <div class="profile-tag" data-value="平面设计" onclick="selectProfileTag('major','平面设计')">🎨 平面设计</div>
+          <div class="profile-tag" data-value="影视后期" onclick="selectProfileTag('major','影视后期')">🎬 影视后期</div>
+          <div class="profile-tag" data-value="医学" onclick="selectProfileTag('major','医学')">🏥 医学</div>
+          <div class="profile-tag" data-value="教育" onclick="selectProfileTag('major','教育')">📚 教育</div>
+          <div class="profile-tag" data-value="职场办公" onclick="selectProfileTag('major','职场办公')">💼 职场办公</div>
+        </div>
+      </div>
+
+      <!-- Scenario -->
+      <div class="form-group">
+        <label>使用场景（可多选重点）</label>
+        <div class="profile-section" id="profile-scenario">
+          <div class="profile-tag selected" data-value="办公" onclick="selectProfileTag('scenario','办公')">📝 办公</div>
+          <div class="profile-tag" data-value="游戏" onclick="selectProfileTag('scenario','游戏')">🎮 游戏</div>
+          <div class="profile-tag" data-value="编程" onclick="selectProfileTag('scenario','编程')">💻 编程</div>
+          <div class="profile-tag" data-value="绘画" onclick="selectProfileTag('scenario','绘画')">🎨 绘画/设计</div>
+          <div class="profile-tag" data-value="影音" onclick="selectProfileTag('scenario','影音')">🎬 影音娱乐</div>
+          <div class="profile-tag" data-value="综合" onclick="selectProfileTag('scenario','综合')">🔀 综合</div>
+        </div>
+      </div>
+
+      <!-- Budget -->
+      <div class="form-group">
+        <label>预算范围（元）</label>
+        <div class="form-row">
+          <input type="number" id="budget-min" placeholder="最低预算" value="0" onchange="selectedProfile.budget_min=+this.value||0">
+          <input type="number" id="budget-max" placeholder="最高预算" value="15000" onchange="selectedProfile.budget_max=+this.value||15000">
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+          <span class="tag tag-gray" style="cursor:pointer" onclick="setBudget(3000,5000)">3k-5k</span>
+          <span class="tag tag-gray" style="cursor:pointer" onclick="setBudget(5000,8000)">5k-8k</span>
+          <span class="tag tag-gray" style="cursor:pointer" onclick="setBudget(8000,12000)">8k-12k</span>
+          <span class="tag tag-gray" style="cursor:pointer" onclick="setBudget(12000,20000)">12k+</span>
+        </div>
+      </div>
+
+      <!-- Battery -->
+      <div class="form-group">
+        <label>续航偏好</label>
+        <div class="profile-section" id="profile-battery">
+          <div class="profile-tag" data-value="不在意" onclick="selectProfileTag('battery_priority','不在意')">⚡ 不在意</div>
+          <div class="profile-tag selected" data-value="中等" onclick="selectProfileTag('battery_priority','中等')">🔋 中等</div>
+          <div class="profile-tag" data-value="很重要" onclick="selectProfileTag('battery_priority','很重要')">🔋🔋 很重要</div>
+        </div>
+      </div>
+
+      <!-- Screen Size -->
+      <div class="form-group">
+        <label>屏幕偏好</label>
+        <div class="profile-section" id="profile-screen">
+          <div class="profile-tag" data-value="13寸" onclick="selectProfileTag('screen_size','13寸')">13"</div>
+          <div class="profile-tag selected" data-value="14寸" onclick="selectProfileTag('screen_size','14寸')">14"</div>
+          <div class="profile-tag" data-value="15寸" onclick="selectProfileTag('screen_size','15寸')">15"</div>
+          <div class="profile-tag" data-value="16寸" onclick="selectProfileTag('screen_size','16寸')">16"</div>
+        </div>
+      </div>
+
+      <!-- Special Needs -->
+      <div class="form-group">
+        <label>特殊需求</label>
+        <div class="profile-section" id="profile-special">
+          <div class="profile-tag selected" data-value="无" onclick="selectProfileTag('special_needs','无')">— 无特殊需求</div>
+          <div class="profile-tag" data-value="触控屏" onclick="selectProfileTag('special_needs','触控屏')">📱 触控屏</div>
+          <div class="profile-tag" data-value="指纹识别" onclick="selectProfileTag('special_needs','指纹识别')">🔐 指纹识别</div>
+          <div class="profile-tag" data-value="人脸识别" onclick="selectProfileTag('special_needs','人脸识别')">😊 人脸识别</div>
+          <div class="profile-tag" data-value="4G联网" onclick="selectProfileTag('special_needs','4G联网')">📶 4G/LTE联网</div>
+          <div class="profile-tag" data-value="5G联网" onclick="selectProfileTag('special_needs','5G联网')">📡 5G联网</div>
+          <div class="profile-tag" data-value="轻薄便携" onclick="selectProfileTag('special_needs','轻薄便携')">🪶 轻薄便携(&lt;1.5kg)</div>
+          <div class="profile-tag" data-value="大内存" onclick="selectProfileTag('special_needs','大内存')">💾 大内存(32G+)</div>
+          <div class="profile-tag" data-value="大硬盘" onclick="selectProfileTag('special_needs','大硬盘')">💿 大硬盘(1T+)</div>
+          <div class="profile-tag" data-value="高性能显卡" onclick="selectProfileTag('special_needs','高性能显卡')">🎮 独立显卡(RTX/RTX)</div>
+          <div class="profile-tag" data-value="高刷新率" onclick="selectProfileTag('special_needs','高刷新率')">🖥️ 高刷屏(120Hz+)</div>
+          <div class="profile-tag" data-value="OLED屏" onclick="selectProfileTag('special_needs','OLED屏')">✨ OLED屏幕</div>
+          <div class="profile-tag" data-value="触控笔" onclick="selectProfileTag('special_needs','触控笔')">✏️ 支持触控笔</div>
+          <div class="profile-tag" data-value="翻转屏" onclick="selectProfileTag('special_needs','翻转屏')">🔄 360°翻转屏</div>
+          <div class="profile-tag" data-value="长续航" onclick="selectProfileTag('special_needs','长续航')">🔋 超长续航(10h+)</div>
+          <div class="profile-tag" data-value="背光键盘" onclick="selectProfileTag('special_needs','背光键盘')">⌨️ 背光键盘</div>
+          <div class="profile-tag" data-value="快充" onclick="selectProfileTag('special_needs','快充')">⚡ 快充支持</div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="recommend-btn" onclick="doRecommend()" style="width:100%;justify-content:center;padding:14px;font-size:16px;">
+        🎯 获取推荐方案
+      </button>
+    </div>
+
+    <div id="recommend-result" style="display:none;"></div>
+
+  </div>
+
+  <!-- ============ SETTINGS TAB ============ -->
+  <div id="tab-settings" class="tab-pane">
+    <div class="card">
+      <h3>⚙️ API 配置</h3>
+      <p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">
+        配置大模型 API 连接信息。点击「测试连接」验证配置是否正确，再点击「保存」生效。
+      </p>
+
+      <div class="form-group">
+        <label>API 地址 (Base URL)</label>
+        <input type="text" id="cfg-url" placeholder="https://api.stepfun.com/step_plan/v1" value="">
+      </div>
+
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="password" id="cfg-key" placeholder="输入你的 API Key">
+      </div>
+
+      <div class="form-group">
+        <label>模型名称</label>
+        <input type="text" id="cfg-model" placeholder="如：step-3.7-flash" value="">
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="cfg-test-btn" onclick="testConfig()">
+          🔌 测试连接
+        </button>
+        <button class="btn btn-success" id="cfg-save-btn" onclick="saveConfig()">
+          💾 保存配置
+        </button>
+      </div>
+
+      <div id="cfg-result" style="margin-top:12px;"></div>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-color);">
+        <p style="font-size:12px;color:var(--text-light);">
+          <strong>提示：</strong>保存后需要重启后端服务才能生效。配置保存在 <code>data/user_config.json</code> 中。
+        </p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
